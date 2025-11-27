@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Honeypot Dashboard</title>
+  <style>
+    body { background:#0f0f10; color:#8be9fd; font-family: sans-serif; }
+    button{ margin:8px; padding:10px 16px; border-radius:8px; background:transparent; border:1px solid #8be9fd; color:#8be9fd; cursor:pointer;}
+    pre { background:#1e1f22; padding:12px; border-radius:8px; width:90%; margin:12px auto; height:360px; overflow:auto; color:#d6f9ff;}
+    #summary { width:90%; margin:12px auto; padding:12px; border:1px solid #8be9fd; border-radius:8px; background:#101214; }
+  </style>
+</head>
+<body>
+  <h1 style="text-align:center;">Honeypot Attack Dashboard</h1>
+  <div style="text-align:center;">
+    <button onclick="post('/start_honeypot')">Start Honeypot</button>
+    <button onclick="post('/stop_honeypot')">Stop Honeypot</button>
+    <button onclick="post('/start_attack')">Start Attack Simulation</button>
+    <button onclick="post('/stop_attack')">Stop Simulation</button>
+    <button onclick="analyze()">Analyze Logs</button>
+  </div>
+
+  <h2 style="text-align:center;">📜 Attack Logs:</h2>
+  <pre id="attackBox">No attack logs yet.</pre>
+
+  <h2 style="text-align:center;">🔎 Honeypot JSON-lines (latest):</h2>
+  <pre id="honeypotBox">No honeypot events yet.</pre>
+
+  <div id="summary"></div>
+
+<script>
+async function post(path){
+  const r = await fetch(path, {method:"POST"});
+  const j = await r.json();
+  alert(JSON.stringify(j));
+}
+async function fetchLogs(){
+  try{
+    const r = await fetch('/logs');
+    if(!r.ok) throw new Error('HTTP '+r.status);
+    const j = await r.json();
+    document.getElementById('attackBox').textContent = j.attack_lines.join('\n') || "No attack logs";
+    document.getElementById('honeypotBox').textContent = j.honeypot_lines.join('\n\n') || "No honeypot events";
+  }catch(e){
+    document.getElementById('attackBox').textContent = 'Error fetching logs: '+e;
+  }
+}
+async function analyze(){
+  const r = await fetch('/analyze', {method:'POST'});
+  const j = await r.json();
+  if(j.ok){
+    document.getElementById('summary').textContent = j.output;
+  } else {
+    document.getElementById('summary').textContent = 'Analyze error: ' + j.error;
+  }
+}
+setInterval(fetchLogs, 1000);
+fetchLogs();
+</script>
+</body>
+</html>
+
